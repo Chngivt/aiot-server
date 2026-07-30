@@ -37,6 +37,12 @@ def create_app(config_name: str = 'dev') -> Flask:
         app.register_blueprint(device_bp)
         from app.modules.sensor.controllers import sensor_bp
         app.register_blueprint(sensor_bp)
+        from app.modules.automation.controllers import automation_bp
+        app.register_blueprint(automation_bp)
+
+        @app.route('/health')
+        def health_check() -> dict:
+            return {"status": "healthy"}, 200
 
         return app
     except Exception as e:

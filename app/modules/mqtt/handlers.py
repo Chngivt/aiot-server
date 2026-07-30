@@ -4,6 +4,7 @@ from datetime import datetime
 from app.extensions import mqtt, db, socketio
 from app.modules.device.models import Device
 from app.modules.sensor.models import Sensor, SensorData
+from app.modules.automation.services import AutomationService
 
 @mqtt.on_connect()
 def handle_connect(client, userdata, flags, rc):
@@ -28,8 +29,6 @@ def handle_message(client, userdata, message):
                     db.session.commit()
                     
                 data = json.loads(payload)
-                
-                # Gói dữ liệu để đẩy lên Web Realtime qua WebSockets
                 realtime_payload = {
                     "device_name": device.name,
                     "timestamp": datetime.utcnow().strftime('%H:%M:%S')
@@ -42,14 +41,16 @@ def handle_message(client, userdata, message):
                     ).first()
                     
                     if sensor:
-                        new_data = SensorData(sensor_id=sensor.id, value=float(value))
+                        val_float = float(value)
+                        new_data = SensorData(sensor_id=sensor.id, value=val_float)
                         db.session.add(new_data)
-                        realtime_payload[key] = float(value)
+                        realtime_payload[key] = val_float
+                        
+                        # ---> Sprint 9: Kiểm tra điều kiện tự động hóa <---
+                        AutomationService.check_rules(sensor.id, val_float)
                 
                 db.session.commit()
-                
-                # Bắn sự kiện 'dht11_data' tới tất cả client đang mở trang Web
                 socketio.emit('dht11_data', realtime_payload)
                 
         except Exception as e:
-            pass
+            db.session.rollback()
