@@ -2,7 +2,7 @@ import logging
 import sys
 from flask import Flask
 from config import config_by_name
-from app.extensions import db, migrate, jwt, mqtt
+from app.extensions import db, migrate, jwt, mqtt, socketio
 
 def setup_logging(app: Flask) -> None:
     try:
@@ -21,33 +21,22 @@ def create_app(config_name: str = 'dev') -> Flask:
         app.config.from_object(config_by_name[config_name])
         setup_logging(app)
         
-        # Init Extensions
         db.init_app(app)
         migrate.init_app(app, db)
         jwt.init_app(app)
-        
-        # Init MQTT
         mqtt.init_app(app)
+        socketio.init_app(app)
 
-        # Đăng ký MQTT Handlers (phải import sau mqtt.init_app)
         from app.modules.mqtt import handlers
 
-        # Register Blueprints
         from app.modules.auth.controllers import auth_bp
         app.register_blueprint(auth_bp)
-        
         from app.modules.dashboard.controllers import dashboard_bp
         app.register_blueprint(dashboard_bp)
-
         from app.modules.device.controllers import device_bp
         app.register_blueprint(device_bp)
-
         from app.modules.sensor.controllers import sensor_bp
         app.register_blueprint(sensor_bp)
-
-        @app.route('/health')
-        def health_check() -> dict:
-            return {"status": "healthy"}, 200
 
         return app
     except Exception as e:

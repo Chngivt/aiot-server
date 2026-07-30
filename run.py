@@ -1,6 +1,7 @@
 import os
 import sys
 from app import create_app
+from app.extensions import socketio
 
 env = os.getenv('FLASK_ENV', 'dev')
 
@@ -12,8 +13,9 @@ except Exception as e:
 
 if __name__ == '__main__':
     try:
-        app.logger.info("Starting AIoT Server development environment...")
-        app.run(host='0.0.0.0', port=5000, use_reloader=True)
+        app.logger.info("Starting AIoT Server with SocketIO...")
+        # Sử dụng socketio.run thay vì app.run
+        socketio.run(app, host='0.0.0.0', port=5000, use_reloader=False)
     except KeyboardInterrupt:
         app.logger.info("Server is shutting down gracefully...")
     except Exception as e:

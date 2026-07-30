@@ -4,39 +4,41 @@
     <h1 class="h2">Dashboard Overview</h1>
 </div>
 
+<!-- Sprint 8: Realtime DHT11 Sensors Widget -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100 border-danger" style="border-width: 2px;">
+            <div class="card-header bg-white"><h5 class="mb-0 text-danger"><i class="fa-solid fa-temperature-high"></i> Temperature (Realtime)</h5></div>
+            <div class="card-body text-center">
+                <h1 class="display-2 fw-bold text-danger" id="rt_temp">--. - <small class="fs-4">°C</small></h1>
+                <p class="text-muted mt-3 mb-0">Updated: <span id="rt_temp_time">--:--:--</span></p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100 border-info" style="border-width: 2px;">
+            <div class="card-header bg-white"><h5 class="mb-0 text-info"><i class="fa-solid fa-droplet"></i> Humidity (Realtime)</h5></div>
+            <div class="card-body text-center">
+                <h1 class="display-2 fw-bold text-info" id="rt_hum">--. - <small class="fs-4">%</small></h1>
+                <p class="text-muted mt-3 mb-0">Updated: <span id="rt_hum_time">--:--:--</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Card Area -->
 <div class="row mb-4">
     <div class="col-md-3">
-        <div class="card text-white bg-primary mb-3 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title">Total Devices</h5>
-                <h2 class="card-text">{{ stats.total_devices }}</h2>
-            </div>
-        </div>
+        <div class="card text-white bg-primary shadow-sm"><div class="card-body"><h5 class="card-title">Total Devices</h5><h2 class="card-text">{{ stats.total_devices }}</h2></div></div>
     </div>
     <div class="col-md-3">
-        <div class="card text-white bg-success mb-3 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title">Active Devices</h5>
-                <h2 class="card-text">{{ stats.active_devices }}</h2>
-            </div>
-        </div>
+        <div class="card text-white bg-success shadow-sm"><div class="card-body"><h5 class="card-title">Active Devices</h5><h2 class="card-text">{{ stats.active_devices }}</h2></div></div>
     </div>
     <div class="col-md-3">
-        <div class="card text-white bg-info mb-3 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title">Total Sensors</h5>
-                <h2 class="card-text">{{ stats.total_sensors }}</h2>
-            </div>
-        </div>
+        <div class="card text-white bg-info shadow-sm"><div class="card-body"><h5 class="card-title">Total Sensors</h5><h2 class="card-text">{{ stats.total_sensors }}</h2></div></div>
     </div>
     <div class="col-md-3">
-        <div class="card text-white bg-danger mb-3 shadow-sm">
-            <div class="card-body">
-                <h5 class="card-title">System Alerts</h5>
-                <h2 class="card-text">{{ stats.alerts }}</h2>
-            </div>
-        </div>
+        <div class="card text-white bg-danger shadow-sm"><div class="card-body"><h5 class="card-title">System Alerts</h5><h2 class="card-text">{{ stats.alerts }}</h2></div></div>
     </div>
 </div>
 
@@ -48,25 +50,16 @@
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fa-solid fa-gamepad text-primary"></i> Quick Control</h5>
             </div>
-            <div class="card-body">
+            <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Device Name</th>
-                                <th>Status</th>
-                                <th class="text-end">LED Control</th>
-                            </tr>
-                        </thead>
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th class="ps-3">Device Name</th><th>Status</th><th class="text-end pe-3">LED Control</th></tr></thead>
                         <tbody>
                             {% for dev in devices %}
                             <tr>
-                                <td><strong>{{ dev.name }}</strong><br><small class="text-muted">{{ dev.mqtt_topic }}</small></td>
-                                <td>
-                                    {% if dev.status == 'online' %}<span class="badge bg-success">Online</span>
-                                    {% else %}<span class="badge bg-secondary">Offline</span>{% endif %}
-                                </td>
-                                <td class="text-end">
+                                <td class="ps-3"><strong>{{ dev.name }}</strong><br><small class="text-muted">{{ dev.mqtt_topic }}</small></td>
+                                <td>{% if dev.status == 'online' %}<span class="badge bg-success">Online</span>{% else %}<span class="badge bg-secondary">Offline</span>{% endif %}</td>
+                                <td class="text-end pe-3">
                                     <button class="btn btn-sm btn-success px-3 me-1" onclick="sendControl({{ dev.id }}, 'on')">ON</button>
                                     <button class="btn btn-sm btn-danger px-3" onclick="sendControl({{ dev.id }}, 'off')">OFF</button>
                                 </td>
@@ -91,10 +84,7 @@
                 <ul class="list-group list-group-flush">
                     {% for log in logs %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <strong>{{ log.device.name }}</strong>: {{ log.action }}
-                            <br><small class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small>
-                        </div>
+                        <div><strong>{{ log.device.name }}</strong>: {{ log.action }}<br><small class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small></div>
                         <span class="badge bg-success rounded-pill">{{ log.status }}</span>
                     </li>
                     {% else %}
@@ -108,26 +98,35 @@
 {% endblock %}
 
 {% block scripts %}
+<!-- Thêm thư viện SocketIO -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
 <script>
+    // 1. Khởi tạo kết nối WebSockets
+    const socket = io();
+
+    // 2. Lắng nghe sự kiện 'dht11_data' từ Flask truyền xuống
+    socket.on('dht11_data', function(data) {
+        console.log("Realtime Data Received: ", data);
+        
+        // Cập nhật DOM ngay lập tức
+        if(data.Temp !== undefined) {
+            document.getElementById('rt_temp').innerHTML = data.Temp + ' <small class="fs-4">°C</small>';
+            document.getElementById('rt_temp_time').innerText = data.timestamp;
+        }
+        if(data.Hum !== undefined) {
+            document.getElementById('rt_hum').innerHTML = data.Hum + ' <small class="fs-4">%</small>';
+            document.getElementById('rt_hum_time').innerText = data.timestamp;
+        }
+    });
+
     function sendControl(deviceId, action) {
         fetch('/api/control', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ device_id: deviceId, action: action })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if(data.success) {
-                location.reload(); // Reload trang để cập nhật lịch sử
-            } else {
-                alert('Lỗi: ' + data.message);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Có lỗi xảy ra khi gửi lệnh!');
+        }).then(response => response.json()).then(data => {
+            if(data.success) location.reload();
+            else alert('Lỗi: ' + data.message);
         });
     }
 </script>
