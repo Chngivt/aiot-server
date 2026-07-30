@@ -1,7 +1,10 @@
 import logging
+import json
 from typing import Dict, Any, Tuple
-from app.modules.device.models import Device
+from app.extensions import db
+from app.modules.device.models import Device, DeviceLog
 from app.modules.device.repositories import DeviceRepository, DeviceTypeRepository
+from app.modules.mqtt.services import MqttService
 
 class DeviceService:
     @staticmethod
@@ -51,3 +54,25 @@ class DeviceService:
         except Exception as e:
             logging.error(f"Lỗi xóa thiết bị: {e}")
             return False, "Lỗi hệ thống khi xóa."
+            
+    @staticmethod
+    def control_device(device_id: int, action: str) -> Tuple[bool, str]:
+        device = DeviceRepository.get_by_id(device_id)
+        if not device: return False, "Không tìm thấy thiết bị."
+        
+        # Publish lệnh MQTT vào sub-topic /control
+        topic = f"{device.mqtt_topic}/control"
+        payload = json.dumps({"device": "led", "state": action.upper()})
+        success = MqttService.publish(topic, payload)
+        
+        if success:
+            # Lưu lịch sử (Dashboard điều khiển -> Lưu Database)
+            log = DeviceLog(device_id=device.id, action=f"Turn {action.upper()} LED", status="Success")
+            db.session.add(log)
+            db.session.commit()
+            return True, f"Đã gửi lệnh {action.upper()} tới {device.name}"
+        return False, "Lỗi khi gửi lệnh qua MQTT"
+        
+    @staticmethod
+    def get_recent_logs(limit: int = 5):
+        return DeviceLog.query.order_by(DeviceLog.created_at.desc()).limit(limit).all()

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-
 {% block content %}
 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
     <h1 class="h2">Dashboard Overview</h1>
 </div>
 
+<!-- Card Area -->
 <div class="row mb-4">
     <div class="col-md-3">
         <div class="card text-white bg-primary mb-3 shadow-sm">
@@ -40,17 +40,68 @@
     </div>
 </div>
 
+<!-- Sprint 7: Control & Logs Area -->
 <div class="row">
-    <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white"><h5 class="mb-0">Realtime Device Activity</h5></div>
-            <div class="card-body"><canvas id="activityChart" height="100"></canvas></div>
+    <!-- LED Control Panel -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fa-solid fa-gamepad text-primary"></i> Quick Control</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Device Name</th>
+                                <th>Status</th>
+                                <th class="text-end">LED Control</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dev in devices %}
+                            <tr>
+                                <td><strong>{{ dev.name }}</strong><br><small class="text-muted">{{ dev.mqtt_topic }}</small></td>
+                                <td>
+                                    {% if dev.status == 'online' %}<span class="badge bg-success">Online</span>
+                                    {% else %}<span class="badge bg-secondary">Offline</span>{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-success px-3 me-1" onclick="sendControl({{ dev.id }}, 'on')">ON</button>
+                                    <button class="btn btn-sm btn-danger px-3" onclick="sendControl({{ dev.id }}, 'off')">OFF</button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3" class="text-center">No devices found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white"><h5 class="mb-0">Device Status Distribution</h5></div>
-            <div class="card-body"><canvas id="statusChart" height="200"></canvas></div>
+
+    <!-- Action History Log -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fa-solid fa-clock-rotate-left text-warning"></i> Control History</h5>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for log in logs %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ log.device.name }}</strong>: {{ log.action }}
+                            <br><small class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                        </div>
+                        <span class="badge bg-success rounded-pill">{{ log.status }}</span>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-center text-muted">No history logs yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
         </div>
     </div>
 </div>
@@ -58,34 +109,26 @@
 
 {% block scripts %}
 <script>
-    const ctxActivity = document.getElementById('activityChart').getContext('2d');
-    new Chart(ctxActivity, {
-        type: 'line',
-        data: {
-            labels: ['10:00', '10:05', '10:10', '10:15', '10:20', '10:25'],
-            datasets: [{
-                label: 'Messages per 5 mins',
-                data: [12, 19, 15, 25, 22, 30],
-                borderColor: 'rgba(54, 162, 235, 1)',
-                backgroundColor: 'rgba(54, 162, 235, 0.2)',
-                borderWidth: 2, fill: true, tension: 0.4
-            }]
-        },
-        options: { responsive: true, scales: { y: { beginAtZero: true } } }
-    });
-
-    const ctxStatus = document.getElementById('statusChart').getContext('2d');
-    new Chart(ctxStatus, {
-        type: 'doughnut',
-        data: {
-            labels: ['Online', 'Offline', 'Error'],
-            datasets: [{
-                data: [8, 3, 1],
-                backgroundColor: ['rgba(75, 192, 192, 0.8)', 'rgba(201, 203, 207, 0.8)', 'rgba(255, 99, 132, 0.8)'],
-                borderWidth: 1
-            }]
-        },
-        options: { responsive: true }
-    });
+    function sendControl(deviceId, action) {
+        fetch('/api/control', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ device_id: deviceId, action: action })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.success) {
+                location.reload(); // Reload trang để cập nhật lịch sử
+            } else {
+                alert('Lỗi: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Có lỗi xảy ra khi gửi lệnh!');
+        });
+    }
 </script>
 {% endblock %}
