@@ -6,7 +6,7 @@
     <ul class="list-unstyled">
         <li><a href="/" class="{% if request.path == '/' %}active{% endif %}"><i class="fa-solid fa-chart-line me-2"></i> Dashboard</a></li>
         <li><a href="/devices/" class="{% if request.path.startswith('/devices') %}active{% endif %}"><i class="fa-solid fa-server me-2"></i> Devices</a></li>
-        <li><a href="#"><i class="fa-solid fa-temperature-half me-2"></i> Sensors</a></li>
+        <li><a href="/sensors/" class="{% if request.path.startswith('/sensors') %}active{% endif %}"><i class="fa-solid fa-temperature-half me-2"></i> Sensors</a></li>
         <li><a href="#"><i class="fa-solid fa-bolt me-2"></i> Automation</a></li>
         <li><a href="#"><i class="fa-solid fa-users me-2"></i> Users</a></li>
     </ul>

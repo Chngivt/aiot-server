@@ -36,6 +36,9 @@ def create_app(config_name: str = 'dev') -> Flask:
         from app.modules.device.controllers import device_bp
         app.register_blueprint(device_bp)
 
+        from app.modules.sensor.controllers import sensor_bp
+        app.register_blueprint(sensor_bp)
+
         @app.route('/health')
         def health_check() -> dict:
             return {"status": "healthy"}, 200

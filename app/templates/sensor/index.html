@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Sensor Management</h1>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createSensorModal">
+        <i class="fa-solid fa-plus"></i> Add Sensor
+    </button>
+</div>
+
+<!-- Search Form -->
+<form method="GET" action="{{ url_for('sensor.index') }}" class="mb-4">
+    <div class="input-group" style="max-width: 400px;">
+        <input type="text" name="search" class="form-control" placeholder="Search by sensor name..." value="{{ search }}">
+        <button class="btn btn-outline-secondary" type="submit"><i class="fa-solid fa-search"></i> Search</button>
+        {% if search %}
+            <a href="{{ url_for('sensor.index') }}" class="btn btn-outline-danger"><i class="fa-solid fa-times"></i> Clear</a>
+        {% endif %}
+    </div>
+</form>
+
+<!-- Sensors Table -->
+<div class="table-responsive bg-white rounded shadow-sm">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Attached Device</th>
+                <th>Type (Unit)</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sensor in pagination.items %}
+            <tr>
+                <td>{{ sensor.id }}</td>
+                <td><strong>{{ sensor.name }}</strong></td>
+                <td><i class="fa-solid fa-microchip text-secondary"></i> {{ sensor.device.name }}</td>
+                <td><span class="badge bg-info text-dark">{{ sensor.sensor_type.name }} ({{ sensor.sensor_type.unit }})</span></td>
+                <td>{{ sensor.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <a href="{{ url_for('sensor.chart', id=sensor.id) }}" class="btn btn-sm btn-success text-white"><i class="fa-solid fa-chart-line"></i> Data</a>
+                    <button class="btn btn-sm btn-info text-white" data-bs-toggle="modal" data-bs-target="#editModal{{ sensor.id }}"><i class="fa-solid fa-edit"></i> Edit</button>
+                    <button class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ sensor.id }}"><i class="fa-solid fa-trash"></i></button>
+                </td>
+            </tr>
+            
+            <!-- Edit Modal -->
+            <div class="modal fade" id="editModal{{ sensor.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <form class="modal-content" method="POST" action="{{ url_for('sensor.update', id=sensor.id) }}">
+                        <div class="modal-header"><h5 class="modal-title">Edit Sensor</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">Sensor Name</label>
+                                <input type="text" class="form-control" name="name" value="{{ sensor.name }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Attached Device</label>
+                                <select class="form-select" name="device_id" required>
+                                    {% for dev in devices %}
+                                        <option value="{{ dev.id }}" {% if dev.id == sensor.device_id %}selected{% endif %}>{{ dev.name }} ({{ dev.mqtt_topic }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Sensor Type</label>
+                                <select class="form-select" name="type_id" required>
+                                    {% for st in sensor_types %}
+                                        <option value="{{ st.id }}" {% if st.id == sensor.type_id %}selected{% endif %}>{{ st.name }} ({{ st.unit }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Delete Modal -->
+            <div class="modal fade" id="deleteModal{{ sensor.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <form class="modal-content" method="POST" action="{{ url_for('sensor.delete', id=sensor.id) }}">
+                        <div class="modal-header"><h5 class="modal-title">Confirm Delete</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <div class="modal-body">Are you sure you want to delete sensor <strong>{{ sensor.name }}</strong>? This will also delete all its data records.</div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-danger">Delete</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <tr><td colspan="6" class="text-center py-4 text-muted">No sensors found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Pagination -->
+<nav class="mt-4">
+    <ul class="pagination justify-content-end">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('sensor.index', page=pagination.prev_num, search=search) }}">Previous</a>
+        </li>
+        {% for page_num in pagination.iter_pages() %}
+            {% if page_num %}
+                <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('sensor.index', page=page_num, search=search) }}">{{ page_num }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('sensor.index', page=pagination.next_num, search=search) }}">Next</a>
+        </li>
+    </ul>
+</nav>
+
+<!-- Create Modal -->
+<div class="modal fade" id="createSensorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" action="{{ url_for('sensor.create') }}">
+            <div class="modal-header"><h5 class="modal-title">Add New Sensor</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Sensor Name</label>
+                    <input type="text" class="form-control" name="name" required placeholder="Ex: DHT11 Temperature">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Attach to Device</label>
+                    <select class="form-select" name="device_id" required>
+                        <option value="" disabled selected>Select a device...</option>
+                        {% for dev in devices %}
+                            <option value="{{ dev.id }}">{{ dev.name }} ({{ dev.mqtt_topic }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Sensor Type</label>
+                    <select class="form-select" name="type_id" required>
+                        <option value="" disabled selected>Select a type...</option>
+                        {% for st in sensor_types %}
+                            <option value="{{ st.id }}">{{ st.name }} ({{ st.unit }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="submit" class="btn btn-primary">Add Sensor</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

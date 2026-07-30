@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Sensor Data: {{ sensor.name }}</h1>
+    <a href="{{ url_for('sensor.index') }}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back</a>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white"><strong>Sensor Info</strong></div>
+            <div class="card-body">
+                <p class="mb-1"><strong>Device:</strong> {{ sensor.device.name }}</p>
+                <p class="mb-1"><strong>Type:</strong> {{ sensor.sensor_type.name }}</p>
+                <p class="mb-0"><strong>Unit:</strong> {{ sensor.sensor_type.unit }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Data Visualization</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="fetchChartData()"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+            </div>
+            <div class="card-body">
+                <canvas id="sensorChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let sensorChart;
+    const ctx = document.getElementById('sensorChart').getContext('2d');
+    
+    function initChart(labels, data) {
+        if(sensorChart) sensorChart.destroy();
+        sensorChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '{{ sensor.sensor_type.name }} ({{ sensor.sensor_type.unit }})',
+                    data: data,
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: false } }
+            }
+        });
+    }
+
+    function fetchChartData() {
+        fetch("{{ url_for('sensor.api_get_data', id=sensor.id) }}")
+            .then(response => response.json())
+            .then(data => {
+                initChart(data.labels, data.values);
+            })
+            .catch(error => console.error('Error fetching data:', error));
+    }
+
+    // Tự động load dữ liệu khi mở trang
+    document.addEventListener("DOMContentLoaded", function() {
+        fetchChartData();
+        // Tự động refresh sau mỗi 10 giây
+        setInterval(fetchChartData, 10000);
+    });
+</script>
+{% endblock %}
