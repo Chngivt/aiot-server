@@ -2,7 +2,7 @@ import logging
 import sys
 from flask import Flask
 from config import config_by_name
-from app.extensions import db, migrate, jwt
+from app.extensions import db, migrate, jwt, mqtt
 
 def setup_logging(app: Flask) -> None:
     try:
@@ -25,6 +25,12 @@ def create_app(config_name: str = 'dev') -> Flask:
         db.init_app(app)
         migrate.init_app(app, db)
         jwt.init_app(app)
+        
+        # Init MQTT
+        mqtt.init_app(app)
+
+        # Đăng ký MQTT Handlers (phải import sau mqtt.init_app)
+        from app.modules.mqtt import handlers
 
         # Register Blueprints
         from app.modules.auth.controllers import auth_bp

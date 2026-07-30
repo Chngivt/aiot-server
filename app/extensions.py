@@ -1,10 +1,12 @@
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_jwt_extended import JWTManager
+from flask_mqtt import Mqtt
 
 db = SQLAlchemy()
 migrate = Migrate()
 jwt = JWTManager()
+mqtt = Mqtt()
 
 @jwt.token_in_blocklist_loader
 def check_if_token_revoked(jwt_header, jwt_payload: dict) -> bool:
