@@ -3,6 +3,7 @@ from typing import Dict, Any, Tuple
 from app.extensions import db
 from app.modules.automation.models import AutomationRule
 from app.modules.device.services import DeviceService
+from app.utils.telegram_bot import send_telegram_alert
 
 class AutomationService:
     @staticmethod
@@ -47,7 +48,6 @@ class AutomationService:
 
     @staticmethod
     def check_rules(sensor_id: int, current_value: float):
-        # Lấy các luật đang được kích hoạt cho cảm biến này
         rules = AutomationRule.query.filter_by(sensor_id=sensor_id, is_active=True).all()
         for rule in rules:
             trigger = False
@@ -59,5 +59,16 @@ class AutomationService:
             
             if trigger:
                 logging.info(f"Automation Triggered: {rule.name} | Condition met: {current_value} {rule.condition} {rule.threshold}")
-                # Gửi lệnh điều khiển thiết bị
+                
+                # 1. Thực thi hành động điều khiển thiết bị
                 DeviceService.control_device(rule.action_device_id, rule.action_state)
+                
+                # 2. Gửi thông báo Telegram (Sprint 10)
+                device_name = rule.device.name if rule.device else "Thiết bị"
+                alert_msg = (
+                    f"🚨 *CẢNH BÁO AIoT HỆ THỐNG*\n\n"
+                    f"⚠️ *Luật kích hoạt:* {rule.name}\n"
+                    f"📊 *Thông số:* Đạt mức {current_value} ({rule.condition} {rule.threshold})\n"
+                    f"⚡ *Hành động:* Tự động gửi lệnh *{rule.action_state}* tới *{device_name}*."
+                )
+                send_telegram_alert(alert_msg)
